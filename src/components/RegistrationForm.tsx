@@ -28,12 +28,18 @@ interface Member {
 export default function RegistrationForm() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [toast, setToast] = useState<{ message: string, type: 'error' | 'success' } | null>(null);
   const [followResponse, setFollowResponse] = useState<'none' | 'yes' | 'no'>('none');
-  const [members, setMembers] = useState<Member[]>([{ name: '', role: 'Team Lead' }]);
+  const [members, setMembers] = useState<Member[]>([{ name: '', role: ROLES[0] }]);
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
 
   const starLabels = ['', 'Poor 😕', 'Below average 😐', 'Average 🙂', 'Good 😊', 'Excellent! 🔥'];
+
+  const showToast = (message: string, type: 'error' | 'success' = 'error') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 4000);
+  };
 
   const triggerConfetti = () => {
     const duration = 3 * 1000;
@@ -60,7 +66,7 @@ export default function RegistrationForm() {
 
   const addMember = () => {
     if (members.length < MAX_MEMBERS) {
-      setMembers([...members, { name: '', role: 'Developer' }]);
+      setMembers([...members, { name: '', role: ROLES[0] }]);
     }
   };
 
@@ -83,18 +89,18 @@ export default function RegistrationForm() {
     const data = Object.fromEntries(formData.entries());
 
     // Basic validation
-    if (!data.phone || !data.email || !data.teamName || !data.projectIdea || !data.githubLink || !data.slidesLink) {
-      alert('Please fill in all required fields');
+    if (!data.phone || !data.email || !data.college || !data.teamName || !data.groupId || !data.projectIdea || !data.githubLink || !data.slidesLink) {
+      showToast('Fill in all required fields, bro! 💀');
       return;
     }
 
     if (members.some(m => !m.name.trim())) {
-      alert('Please provide names for all team members');
+      showToast('Need names for everyone on the squad! 🤝');
       return;
     }
 
     if (followResponse === 'none') {
-      alert('Please answer the follow-us question!');
+      showToast('Pls tell us if you followed! 🥺');
       const el = document.getElementById('follow-section');
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
@@ -102,13 +108,25 @@ export default function RegistrationForm() {
 
     setLoading(true);
 
+    // Flatten members for Sheet
+    const flattenedMembers: Record<string, string | number> = {};
+    members.forEach((m, i) => {
+      if (i > 0) {
+        flattenedMembers[`member${i + 1}_name`] = m.name;
+        flattenedMembers[`member${i + 1}_role`] = m.role;
+      } else {
+        flattenedMembers[`lead_role`] = m.role;
+      }
+    });
+
     const payload = {
       ...data,
       name: members[0].name,
-      members: JSON.stringify(members),
+      teamSize: members.length,
       rating: rating > 0 ? `${rating}/5` : 'Not rated',
       timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
-      followedSocials: followResponse
+      followedSocials: followResponse,
+      ...flattenedMembers
     };
 
     const scriptUrl = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL;
@@ -150,28 +168,23 @@ export default function RegistrationForm() {
         <h2>Thanks for submitting!</h2>
         <p>
           We&apos;ve saved your submission. You&apos;ll hear from us soon.<br />
-          If you missed something, no worries — just re-fill and submit the form. 🚀
+          If you missed something, no worries, just re-fill and submit the form. 🚀
         </p>
-        
+
         <div className="gif-container" style={{ margin: '24px 0', borderRadius: '12px', overflow: 'hidden' }}>
-          <div 
-            className="tenor-gif-embed" 
-            data-postid="3858674470783884192" 
-            data-share-method="host" 
-            data-aspect-ratio="1.07857" 
-            data-width="100%"
-          >
-            <a href="https://tenor.com/view/john-cena-john-cena-dancing-john-cena-dance-gif-3858674470783884192">John Cena John Cena Dancing GIF</a>
-            from <a href="https://tenor.com/search/john+cena-gifs">John Cena GIFs</a>
-          </div>
-          {/* Script is handled via next/script in page.tsx for reliability */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img 
+            src="/memes/Johncena%20John%20GIF%20-%20Johncena%20John%20Cena%20-%20Discover%20&%20Share%20GIFs.gif" 
+            alt="John Cena Celebration" 
+            style={{ width: '100%', height: 'auto', display: 'block' }}
+          />
         </div>
 
         <button className="another-btn" onClick={() => {
           setSubmitted(false);
           setFollowResponse('none');
         }}>
-          Edit/Submit another response
+          Submit another response
         </button>
       </div>
     );
@@ -179,6 +192,12 @@ export default function RegistrationForm() {
 
   return (
     <form className="reg-form" onSubmit={handleSubmit}>
+      {toast && (
+        <div className={`toast ${toast.type}`}>
+          {toast.message}
+        </div>
+      )}
+
       {/* Section 1: Personal Info */}
       <div className="section-label" data-num="01">Lead Contact Info</div>
 
@@ -204,9 +223,15 @@ export default function RegistrationForm() {
       {/* Section 2: Team Info */}
       <div className="section-label" data-num="02">Team Details</div>
 
-      <div className="field">
-        <label>Team Name <span className="req">*</span></label>
-        <input type="text" name="teamName" placeholder="NullPointers 404" required />
+      <div className="grid-2">
+        <div className="field">
+          <label>Team Name <span className="req">*</span></label>
+          <input type="text" name="teamName" placeholder="NullPointers 404" required />
+        </div>
+        <div className="field">
+          <label>Group ID <span className="req">*</span></label>
+          <input type="text" name="groupId" placeholder="GRP-XYZ-123" required />
+        </div>
       </div>
 
       <div style={{ marginTop: '24px' }}>
@@ -232,13 +257,8 @@ export default function RegistrationForm() {
               <select
                 value={member.role}
                 onChange={(e) => updateMember(idx, 'role', e.target.value)}
-                disabled={idx === 0}
               >
-                {idx === 0 ? (
-                  <option value="Team Lead">Team Lead</option>
-                ) : (
-                  ROLES.map(role => <option key={role} value={role}>{role}</option>)
-                )}
+                {ROLES.map(role => <option key={role} value={role}>{role}</option>)}
               </select>
             </div>
           </div>
@@ -293,7 +313,11 @@ export default function RegistrationForm() {
 
         {followResponse === 'yes' && (
           <div className="meme-reveal">
-            <img src="/memes/doubt.png" alt="Doubt Meme" className="meme-img" />
+            <div className="meme-box fade-up">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/memes/doubt.png" alt="Doubt Meme" className="meme-img" />
+              <p className="meme-caption">[ Press X to Doubt ]</p>
+            </div>
             <p className="meme-text">Seriously? Please follow us for real for event updates! 😉</p>
             <div className="social-links-minimal">
               <a href="https://www.linkedin.com/in/codingclub-gcoerc-19b242332" target="_blank" rel="noopener noreferrer">LinkedIn</a>
@@ -304,6 +328,7 @@ export default function RegistrationForm() {
 
         {followResponse === 'no' && (
           <div className="meme-reveal">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/memes/sad.png" alt="Sad Follow Meme" className="meme-img" />
             <p className="meme-text">C&apos;mon! We have cookies (and code updates)! Please follow us... 🥺</p>
             <div className="social-links-minimal">

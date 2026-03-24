@@ -1,4 +1,3 @@
-import Script from 'next/script';
 import RegistrationForm from '@/components/RegistrationForm';
 
 export default function Home() {
@@ -15,7 +14,6 @@ export default function Home() {
 
       <div className="card">
         <RegistrationForm />
-        <Script src="https://tenor.com/embed.js" strategy="afterInteractive" />
       </div>
 
       <footer className="footer">
